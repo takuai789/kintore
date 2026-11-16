@@ -111,6 +111,15 @@
   .set-val { font-size: 15px; font-weight: 600; color: var(--ink); }
   .set-val .u { font-size: 12px; color: var(--secondary); font-weight: 500; }
   /* セット行と隣接して誤タップしないよう、上に余白を空ける */
+  /* 負荷感（任意）：余裕／きつい */
+  .feel-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .feel-row .fl { font-size: 12.5px; color: var(--text2, #8e8e93); margin-right: 2px; }
+  .feel-row button { border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 700; background: rgba(120,120,128,.12); color: var(--text2, #8e8e93); cursor: pointer; }
+  .feel-row button.on.easy { background: rgba(22,163,74,.14); color: var(--green); }
+  .feel-row button.on.hard { background: rgba(255,59,48,.13); color: var(--red); }
+  .feel-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
+  .feel-tag.easy { background: rgba(22,163,74,.14); color: var(--green); }
+  .feel-tag.hard { background: rgba(255,59,48,.13); color: var(--red); }
   .add-row { display: flex; align-items: stretch; gap: 8px; border-top: 1px solid var(--sep); margin-top: 12px; padding-top: 4px; }
   .add-set { flex: 1; text-align: center; padding: 12px 4px; min-height: 46px; color: var(--amber); font-size: 13px; font-weight: 600; }
   .repeat-set { flex-shrink: 0; padding: 12px 14px; min-height: 48px; margin: 4px 0 2px; border-radius: 11px; background: var(--navy-soft); color: var(--navy); font-size: 13px; font-weight: 700; }
@@ -750,7 +759,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.41.0';
+  const APP_VERSION = '3.42.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -771,7 +780,7 @@
   const SORE_LV = { 1: '軽い', 2: 'ふつう', 3: '強い' };
   const state = {
     exercises: [],   // {id,name,category,isPreset,hidden,fav,order,createdAt,updatedAt}
-    workouts: [],    // {id(=date),date,entries:[{exerciseId,sets:[{w,r,at}]}],place?(ジムID),updatedAt}
+    workouts: [],    // {id(=date),date,entries:[{exerciseId,sets:[{w,r,at}],feel?('easy'|'hard')}],place?(ジムID),updatedAt}
     gyms: [],        // 行っているジム [{id,name}]（端末に記憶・バックアップにも入る）
     tab: 'rec',
     recDate: todayStr(),
@@ -900,6 +909,14 @@
       .sort((a, b) => a.date < b.date ? 1 : (a.date > b.date ? -1 : 0));
   }
 
+  const FEEL = { easy: '余裕', hard: 'きつい' };
+  const feelTag = (f) => FEEL[f] ? `<span class="feel-tag ${f}">${FEEL[f]}</span>` : '';
+  async function setFeel(ei, f) {
+    const w = workoutByDate(state.recDate); if (!w || !w.entries[ei]) return;
+    const en = w.entries[ei];
+    if (en.feel === f) delete en.feel; else en.feel = f;   // 同じほうをもう一度押すと外れる
+    await saveWorkout(w); renderRec();
+  }
   async function saveWorkout(w) {
     w.updatedAt = now();
     // 空ワークアウト（種目もメモも印もない）は保存せず削除
@@ -1016,7 +1033,7 @@
         const folded = !!state.collapsed[en.exerciseId];
         const tr0 = timeRange(en.sets);
         const summary = en.sets.length
-          ? `${en.sets.length}セット・${en.sets.map(s=>s.r).join('/')}回${tr0 ? '　🕒 '+tr0 : ''}`
+          ? `${en.sets.length}セット・${en.sets.map(s=>s.r).join('/')}回${tr0 ? '　🕒 '+tr0 : ''}${feelTag(en.feel)}`
           : 'まだ記録なし';
         html += `<div class="ex-card ${done?'done':''} ${folded?'folded':''}">
           <div class="ex-head" data-toggle="${en.exerciseId}">
@@ -1061,6 +1078,7 @@
             </div>
           </div>`;
         });
+        if (en.sets.length) html += `<div class="feel-row"><span class="fl">負荷感</span>${['easy','hard'].map(f => `<button class="${f} ${en.feel===f?'on':''}" data-feel="${ei}:${f}">${FEEL[f]}</button>`).join('')}</div>`;
         const pv = en.sets.length ? null : prevSetFor(en.exerciseId, date);
         const last = en.sets[en.sets.length-1];
         // 2セット目以降は今日の直前セット、1セット目は前回のトレの値をリピートできる
@@ -1438,7 +1456,7 @@
     for (const s of sessionsOf(exId).slice(0, 5)) {
       const sets = s.entry.sets.map(x => `${x.r}×${fmtNum(x.w)}kg`).join(' / ');
       const pl = placeOf(s.date);
-      html += `<div class="hd-row"><span class="hd-d">${fmtDate(s.date)}${pl ? `<span class="hd-pl">${esc(gymById(pl).name)}</span>` : ''}</span><span class="hd-s">${sets}</span></div>`;
+      html += `<div class="hd-row"><span class="hd-d">${fmtDate(s.date)}${pl ? `<span class="hd-pl">${esc(gymById(pl).name)}</span>` : ''}</span><span class="hd-s">${sets}${feelTag(s.entry.feel)}</span></div>`;
     }
     html += '</div>';
     return html;
@@ -1877,6 +1895,8 @@
     if (nt) { openNoteSheet(state.recDate); return; }
     const mv = e.target.closest('[data-moveex]');
     if (mv) { const [i,d] = mv.dataset.moveex.split(':').map(Number); moveEntry(i, d); return; }
+    const fl = e.target.closest('[data-feel]');
+    if (fl) { const [i, f] = fl.dataset.feel.split(':'); setFeel(parseInt(i, 10), f); return; }
     const rep = e.target.closest('[data-repeatset]');
     if (rep) { repeatLastSet(parseInt(rep.dataset.repeatset,10)); return; }
     const prep = e.target.closest('[data-prevrepeat]');
