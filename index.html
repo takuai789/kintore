@@ -763,7 +763,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.43.0';
+  const APP_VERSION = '3.44.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -800,6 +800,7 @@
     notifyRest: true,  // 休憩おわりを通知する（端末に記憶）
     multiPick: false,  // 種目選びで複数まとめて追加するか（端末に記憶）
     showTap: false,    // タップできる場所に色を付ける（確認用）
+    quickRep: true,    // 画面下の「直近のセットをもう1セット」ボタンを出すか（端末に記憶）
     mixAudio: false,   // 音楽と共存させるか（trueだと画面ロック中は鳴らない）
     collapsed: {},     // 折りたたみ中の種目ID { [exerciseId]: true }
     histOpen: null,    // 履歴タブで展開中の種目ID
@@ -1971,7 +1972,7 @@
     const btn = $('#quickRepeat');
     const w = workoutByDate(state.recDate);
     const ei = latestEntryIndex(w);
-    if (ei < 0) { btn.hidden = true; return; }
+    if (ei < 0 || !state.quickRep) { btn.hidden = true; return; }
     const en = w.entries[ei];
     const ex = exById(en.exerciseId);
     if (!ex) { btn.hidden = true; return; }
@@ -2845,6 +2846,12 @@
         <button data-multi="1" class="${state.multiPick?'on':''}">まとめて追加</button>
       </div>
       <div class="set-note">「1個ずつ」はタップしたらすぐ追加されます。「まとめて」は複数選んでから確定ボタンで追加します。</div>
+      <div class="sect-label">直近のセットをもう1セット（画面下の緑のボタン）</div>
+      <div class="rest-pills" id="qrPills">
+        <button data-qr="1" class="${state.quickRep?'on':''}">表示する</button>
+        <button data-qr="0" class="${state.quickRep?'':'on'}">表示しない</button>
+      </div>
+      <div class="set-note">記録画面の下に出る、直近にやったセットと同じ内容で記録できる緑のボタンです。表示しなくても、各種目の 🔁 ボタンは使えます。</div>
       <div class="sect-label">タップできる場所に色を付ける</div>
       <div class="rest-pills" id="tapPills">
         <button data-showtap="0" class="${state.showTap?'':'on'}">オフ</button>
@@ -2989,6 +2996,14 @@
       try { localStorage.setItem('tsumiage-showtap', state.showTap ? '1' : '0'); } catch (_) {}
       tapEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', (x.dataset.showtap==='1')===state.showTap));
       document.body.classList.toggle('show-tap', state.showTap);
+    });
+    const qrEl = sheet.querySelector('#qrPills');
+    if (qrEl) qrEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-qr]'); if (!b) return;
+      state.quickRep = (b.dataset.qr === '1');
+      try { localStorage.setItem('tsumiage-quickrep', state.quickRep ? '1' : '0'); } catch (_) {}
+      qrEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', (x.dataset.qr==='1')===state.quickRep));
+      renderQuickRepeat();
     });
     const pickEl = sheet.querySelector('#pickPills');
     if (pickEl) pickEl.addEventListener('click', (e) => {
@@ -3227,6 +3242,7 @@
     } catch (_) {}
     try { const snd = localStorage.getItem('tsumiage-sound'); if (snd && REST_SOUNDS.some(x=>x.id===snd)) state.restSound = snd; } catch (_) {}
     try { const mp = localStorage.getItem('tsumiage-multipick'); if (mp !== null) state.multiPick = (mp === '1'); } catch (_) {}
+    try { const qr = localStorage.getItem('tsumiage-quickrep'); if (qr !== null) state.quickRep = (qr === '1'); } catch (_) {}
     try { const tp = localStorage.getItem('tsumiage-showtap'); if (tp !== null) state.showTap = (tp === '1'); } catch (_) {}
     try { const nr = localStorage.getItem('tsumiage-notify'); if (nr !== null) state.notifyRest = (nr === '1'); } catch (_) {}
     document.body.classList.toggle('show-tap', state.showTap);
