@@ -117,6 +117,8 @@
   .feel-row button { border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 700; background: rgba(120,120,128,.12); color: var(--text2, #8e8e93); cursor: pointer; }
   .feel-row button.on.easy { background: rgba(22,163,74,.14); color: var(--green); }
   .feel-row button.on.hard { background: rgba(255,59,48,.13); color: var(--red); }
+  .sets-more { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; border: 0; background: rgba(120,120,128,.08); color: var(--secondary); font: inherit; font-size: 12.5px; font-weight: 600; border-radius: 10px; padding: 9px 12px; margin: 8px 0 2px; cursor: pointer; text-align: left; }
+  .sets-more span { flex: 0 0 auto; color: var(--amber); font-weight: 700; }
   .sf-btns { display: flex; gap: 6px; flex: 0 0 auto; }
   .sf-btns button { border: 0; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 12.5px; font-weight: 700; background: rgba(120,120,128,.10); color: var(--text2, #8e8e93); cursor: pointer; }
   .sf-btns button.on.easy { background: rgba(22,163,74,.14); color: var(--green); }
@@ -763,7 +765,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.44.0';
+  const APP_VERSION = '3.45.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -1083,7 +1085,12 @@
         html += tgt
           ? `<div class="ex-target ${done?'ok':''}">${done?'✅':'🎯'} 目標 ${tgt.weight ? fmtNum(tgt.weight)+'kg × ' : ''}${tgt.reps}回 × ${tgt.sets}セット　<span class="prog">${en.sets.length}/${tgt.sets}セット完了</span></div>`
           : '';
+        // 画面がにぎやかにならないよう、今日のセットは最新2つだけ出す（タップで全部）
+        const showAll = en.sets.length <= 2 || setsOpen.has(en.exerciseId);
+        if (!showAll) html += `<button class="sets-more" data-setsmore="${en.exerciseId}">ほか ${en.sets.length - 2} セット（${en.sets.slice(0, -2).map(x => x.r + '×' + fmtNum(x.w)).join('・')}）<span>ひらく</span></button>`;
+        else if (en.sets.length > 2) html += `<button class="sets-more open" data-setsmore="${en.exerciseId}">最新の2セットだけにする<span>とじる</span></button>`;
         en.sets.forEach((s, si) => {
+          if (!showAll && si < en.sets.length - 2) return;
           html += `<div class="set-swipe">
             <button class="swipe-del" data-swipedel="${ei}:${si}">削除</button>
             <div class="set-row">
@@ -1115,6 +1122,7 @@
     renderQuickRepeat();
   }
 
+  const setsOpen = new Set();   // セットを全部ひらいている種目（この端末・この表示中だけ）
   // 記録画面の「その日」欄（パーソナルの印＋メモ）
   function renderNoteCard(w) {
     const gym = !!(w && w.gym);
@@ -1913,6 +1921,8 @@
     if (nt) { openNoteSheet(state.recDate); return; }
     const mv = e.target.closest('[data-moveex]');
     if (mv) { const [i,d] = mv.dataset.moveex.split(':').map(Number); moveEntry(i, d); return; }
+    const smb = e.target.closest('[data-setsmore]');
+    if (smb) { const id = smb.dataset.setsmore; if (setsOpen.has(id)) setsOpen.delete(id); else setsOpen.add(id); renderRec(); return; }
     const sfl = e.target.closest('[data-sfeel]');
     if (sfl) {
       const row = sfl.closest('.set-row');
