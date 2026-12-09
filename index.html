@@ -118,6 +118,8 @@
     display: flex; align-items: center; justify-content: center; }
   .swipe-del:active { background: #d92d22; }
   .set-no { width: 26px; height: 26px; border-radius: 8px; background: var(--navy); color: var(--on-accent); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  /* いちばん新しいセットの番号は大きく（いま何セット目かが一目でわかるように） */
+  .set-no.latest { width: 40px; height: 40px; border-radius: 11px; font-size: 22px; font-weight: 600; font-family: var(--num); box-shadow: 0 0 0 3px var(--accent-soft); }
   .set-val { font-size: 15px; font-weight: 600; color: var(--ink); }
   .set-val .u { font-size: 12px; color: var(--secondary); font-weight: 500; }
   /* セット行と隣接して誤タップしないよう、上に余白を空ける */
@@ -824,7 +826,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.47.0';
+  const APP_VERSION = '3.48.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -1154,7 +1156,7 @@
             <button class="swipe-del" data-swipedel="${ei}:${si}">削除</button>
             <div class="set-row">
               <div class="set-tap" data-editset="${ei}:${si}">
-                <span class="set-no">${si+1}</span>
+                <span class="set-no${si === en.sets.length - 1 ? ' latest' : ''}">${si+1}</span>
                 <span class="set-val">${s.r}<span class="u">回</span> × ${fmtNum(s.w)}<span class="u">kg</span></span>
               </div>
               <div class="set-dead"></div>
