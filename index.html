@@ -595,15 +595,17 @@
   #restBar .rest-btn { margin-left: auto; padding: 7px 10px; min-height: 34px; border-radius: 9px; background: rgba(255,255,255,0.16); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
   #restBar .rest-btn.skip { margin-left: 0; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); }
   #restFlash {
-    position: fixed; inset: 0; z-index: 950; background: rgba(245,158,11,0.92);
+    position: fixed; inset: 0; z-index: 950;
+    background: radial-gradient(circle at 50% 45%, rgba(198,255,61,0.22) 0, rgba(198,255,61,0.06) 38%, transparent 62%), rgba(14,15,18,0.96);
     display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
     opacity: 0; transition: opacity 0.3s;
   }
   #restFlash:not(.show):not(.closing) { pointer-events: none; } /* 出現前は反応しない */
   #restFlash.closing { pointer-events: auto; }  /* 消え際も下のボタンを守る */
   #restFlash.show { opacity: 1; }
-  #restFlash .rest-flash-msg { font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.2); }
-  #restFlash .rest-flash-sub { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.9); }
+  #restFlash .rest-flash-msg { font-size: 30px; font-weight: 700; color: var(--accent); text-shadow: 0 0 24px rgba(198,255,61,0.35); }
+  #restFlash .rest-flash-go { font-family: var(--num); font-size: 64px; font-weight: 600; letter-spacing: .06em; line-height: 1; color: var(--accent); text-shadow: 0 0 32px rgba(198,255,61,0.45); }
+  #restFlash .rest-flash-sub { font-size: 14px; font-weight: 600; color: var(--secondary); margin-top: 6px; }
 
   /* 設定の休憩ピル */
   .rest-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -826,7 +828,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.48.0';
+  const APP_VERSION = '3.49.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -2672,7 +2674,7 @@
     const old = $('#restFlash'); if (old) old.remove();
     const flash = document.createElement('div');
     flash.id = 'restFlash';
-    flash.innerHTML = `<div class="rest-flash-msg">💪 休憩おわり！</div><div class="rest-flash-sub">タップして閉じる</div>`;
+    flash.innerHTML = `<div class="rest-flash-go">GO</div><div class="rest-flash-msg">休憩おわり！</div><div class="rest-flash-sub">タップして閉じる</div>`;
     document.body.appendChild(flash);
     requestAnimationFrame(() => flash.classList.add('show'));
     let closed = false;
