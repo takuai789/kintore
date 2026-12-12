@@ -1,7 +1,7 @@
 // つみあげ Service Worker（自動アップデート対応）
 // HTML本体はネットワーク優先、静的アセットはキャッシュ優先。
 // リリース時は index.html の APP_VERSION と CACHE をセットで上げる。
-const CACHE = 'tsumiage-v3-49-0';
+const CACHE = 'tsumiage-v3-49-1';
 const ASSETS = ['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,9 +19,11 @@ self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.sk
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   e.waitUntil((async () => {
+    // 同じドメインの別アプリの画面に飛ばないよう、マッスル自身の画面だけを探す
+    const scope = self.registration.scope;
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) { if ('focus' in c) { await c.focus(); return; } }
-    if (self.clients.openWindow) await self.clients.openWindow('./');
+    for (const c of all) { if (c.url.startsWith(scope) && 'focus' in c) { await c.focus(); return; } }
+    if (self.clients.openWindow) await self.clients.openWindow(scope);
   })());
 });
 self.addEventListener('fetch', (e) => {

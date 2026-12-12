@@ -2,6 +2,7 @@
   "name": "マッスル",
   "short_name": "マッスル",
   "description": "筋トレ記録アプリ。重量×回数×RPEを前回値プレフィルでサッと記録。",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
