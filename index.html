@@ -738,6 +738,26 @@
   #recView { position: relative; }
   body.editing .scroll { padding-bottom: calc(var(--safe-bottom) + 24px); }
   body.editing .rec-footer { bottom: calc(var(--safe-bottom) + 10px); }
+
+  /* ---- 下の固定エリアを1段にまとめる（記録画面を広く） ---- */
+  .rec-footer { display: flex; gap: 8px; align-items: stretch; }
+  .rec-footer .quick-repeat { flex: 1 1 auto; min-width: 0; margin-bottom: 0; padding: 9px 12px; gap: 10px; border-radius: 16px; }
+  .rec-footer .qr-ic { font-size: 18px; }
+  .rec-footer .qr-txt { flex: 1 1 auto; }
+  .rec-footer .qr-name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-footer .qr-set { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec-footer .qr-big { display: none; }
+  .rec-footer .add-ex { width: auto; flex: 0 0 auto; padding: 0 18px; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 15px; border-radius: 16px; }
+  .rec-footer .quick-repeat:not([hidden]) + .add-ex { width: 56px; padding: 0; }
+  .rec-footer .quick-repeat:not([hidden]) + .add-ex .ae-txt { display: none; }
+  .ae-plus { font-size: 22px; font-weight: 700; line-height: 1; }
+  .rec-footer .quick-repeat[hidden] + .add-ex { flex: 1 1 auto; }
+  #recView .scroll { padding-bottom: calc(var(--tab-h) + var(--tab-gap) + 84px); }
+
+  /* 下へスクロールしている間は、下の固定エリアとタブバーをしまう（上へ戻すと出る） */
+  .tabbar, .rec-footer { transition: transform .28s cubic-bezier(.32,.72,0,1), opacity .2s; }
+  body.chrome-hide #recView .rec-footer { transform: translateY(calc(var(--tab-h) + var(--tab-gap) + 90px)); }
+  body.chrome-hide.tab-rec .tabbar { transform: translateY(calc(var(--tab-h) + var(--tab-gap) + 20px)); opacity: 0; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -770,7 +790,7 @@
     </div>
     <div class="rec-footer">
       <button class="quick-repeat" id="quickRepeat" hidden></button>
-      <button class="add-ex" id="addExToDay">＋ 種目を追加</button>
+      <button class="add-ex" id="addExToDay" aria-label="種目を追加"><span class="ae-plus">＋</span><span class="ae-txt">種目を追加</span></button>
     </div>
   </div>
 
@@ -882,7 +902,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.52.0';
+  const APP_VERSION = '3.53.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -1953,8 +1973,23 @@
     switchTab(b.dataset.tab);
   });
 
+  // 記録画面：下へスクロール中は下の固定エリアとタブバーをしまい、上へ戻す・いちばん下まで来たら出す
+  (() => {
+    document.body.classList.toggle('tab-rec', state.tab === 'rec');
+    const sc = document.querySelector('#recView .scroll'); if (!sc) return;
+    let lastY = 0;
+    sc.addEventListener('scroll', () => {
+      const y = sc.scrollTop, dy = y - lastY;
+      const atEnd = y + sc.clientHeight >= sc.scrollHeight - 40;
+      if (y < 40 || atEnd || dy < -8) document.body.classList.remove('chrome-hide');
+      else if (dy > 8) document.body.classList.add('chrome-hide');
+      if (Math.abs(dy) > 8 || y < 40) lastY = y;
+    }, { passive: true });
+  })();
   function switchTab(tab) {
     state.tab = tab;
+    document.body.classList.toggle('tab-rec', tab === 'rec');
+    document.body.classList.remove('chrome-hide');
     renderTabbar();
     $('#recView').classList.toggle('active', tab==='rec');
     $('#histView').classList.toggle('active', tab==='hist');
@@ -2148,7 +2183,8 @@
     btn.dataset.ei = ei;
     btn.innerHTML = `<span class="qr-ic">🔁</span>
       <span class="qr-txt"><span class="qr-name">${esc(ex.name)}</span>
-      <span class="qr-set">${last.r}回 × ${fmtNum(last.w)}kg をもう1セット</span></span>`;
+      <span class="qr-set">${last.r}回 × ${fmtNum(last.w)}kg をもう1セット</span></span>
+      <span class="qr-big">${last.r}×${fmtNum(last.w)}<small>kg</small></span>`;
   }
   $('#quickRepeat').addEventListener('click', () => {
     const ei = parseInt($('#quickRepeat').dataset.ei, 10);
