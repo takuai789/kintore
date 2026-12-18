@@ -229,6 +229,14 @@
   .ds-item { font-size: 13px; color: var(--secondary); font-weight: 600; }
   .ds-item b { font-size: 17px; color: var(--head); font-weight: 700; margin-right: 2px; }
   .ds-item.time { margin-left: auto; text-align: right; }
+  .gym-stay { background: var(--card); border-radius: 12px; padding: 4px 14px; margin: -4px 0 10px; }
+  .gs-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .gs-row + .gs-row { border-top: 1px solid var(--sep); }
+  .gs-name { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .gs-cnt { font-size: 12px; color: var(--secondary); white-space: nowrap; }
+  .gs-time { margin-left: auto; text-align: right; white-space: nowrap; }
+  .gs-time b { font-family: var(--num); font-size: 16px; color: var(--head); font-weight: 600; margin-right: 6px; }
+  .gs-time span { font-size: 11px; color: var(--tertiary); }
   .ds-range { display: block; font-size: 11px; color: var(--tertiary); font-weight: 500; margin-top: 1px; }
 
   /* ---- その日の印（パーソナルジム） ---- */
@@ -874,7 +882,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.51.1';
+  const APP_VERSION = '3.52.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -1159,9 +1167,14 @@
         <span class="ds-item"><b>${sum.exCount}</b>種目</span>
         <span class="ds-item"><b>${sum.setCount}</b>セット</span>
         ${sum.span && sum.span.min > 0
-          ? `<span class="ds-item time"><b>${fmtDuration(sum.span.min)}</b><span class="ds-range">${fmtTime(sum.span.first)}→${fmtTime(sum.span.last)}</span></span>`
+          ? `<span class="ds-item time"><b>${fmtDuration(sum.span.min)}</b><span class="ds-range">${sum.span.stay ? '滞在の合計' : `${fmtTime(sum.span.first)}→${fmtTime(sum.span.last)}`}</span></span>`
           : ''}
       </div>`;
+      if (sum.byGym) html += `<div class="gym-stay">${sum.byGym.map(g => `<div class="gs-row">
+          <span class="gs-name">${esc(gymById(g.place).name)}</span>
+          <span class="gs-cnt">${g.exCount}種目・${g.setCount}セット</span>
+          <span class="gs-time">${g.span ? `<b>${fmtDuration(g.span.min)}</b><span>${fmtTime(g.span.first)}→${fmtTime(g.span.last)}</span>` : ''}</span>
+        </div>`).join('')}</div>`;
     }
     // その日のメモ（筋肉痛など）。トレのない日でも書ける
     html += renderNoteCard(w);
@@ -1880,7 +1893,21 @@
     } else if (ts.length === 1) {
       span = { first: ts[0], last: ts[0], min: 0 };
     }
-    return { exCount, setCount, span };
+    // 2か所行った日は、ジムごとの滞在時間（そのジムの最初のセット〜最後のセット）も出す
+    const pls = placesOf(w);
+    let byGym = null;
+    if (pls.length > 1) {
+      byGym = pls.map(pl => {
+        const ens = w.entries.filter(en => en.sets.length && entryPlace(w, en) === pl);
+        const t2 = ens.flatMap(en => en.sets.map(x => x.at).filter(Boolean));
+        const first = t2.length ? Math.min(...t2) : null, last = t2.length ? Math.max(...t2) : null;
+        return { place: pl, exCount: ens.length, setCount: ens.reduce((n, en) => n + en.sets.length, 0),
+          span: first ? { first, last, min: Math.round((last - first) / 60000) } : null };
+      }).sort((a, b) => (a.span ? a.span.first : 0) - (b.span ? b.span.first : 0));
+      // 合計はジムにいた時間の足し算（移動の時間は入れない）
+      if (span) span = { ...span, min: byGym.reduce((n, g) => n + (g.span ? g.span.min : 0), 0), stay: true };
+    }
+    return { exCount, setCount, span, byGym };
   }
   // 分 → 「1時間13分」「45分」
   function fmtDuration(min) {
