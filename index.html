@@ -15,6 +15,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet" />
+<script>
+  // アクセントの色（設定で選ぶ・端末に記憶）。描画前に当てて、色がちらつかないようにする
+  window.ACCENTS = [
+    { id: 'lime',   name: 'ライム',     hex: '#C6FF3D', rgb: '198,255,61' },
+    { id: 'purple', name: '蛍光紫',     hex: '#C77DFF', rgb: '199,125,255' },
+    { id: 'pink',   name: 'ピンク', hex: '#FF5FD2', rgb: '255,95,210' },
+    { id: 'cyan',   name: 'シアン',     hex: '#3DE8FF', rgb: '61,232,255' },
+    { id: 'orange', name: 'オレンジ',   hex: '#FF9A3D', rgb: '255,154,61' },
+    { id: 'yellow', name: 'イエロー',   hex: '#FFE53D', rgb: '255,229,61' },
+  ];
+  window.applyAccent = function (id) {
+    const a = window.ACCENTS.find(x => x.id === id) || window.ACCENTS[0];
+    const st = document.documentElement.style;
+    st.setProperty('--accent-rgb', a.rgb);
+    ['--accent', '--navy', '--amber', '--green'].forEach(k => st.setProperty(k, a.hex));
+    ['--accent-soft', '--navy-soft', '--amber-soft'].forEach(k => st.setProperty(k, `rgba(${a.rgb},0.12)`));
+    return a.id;
+  };
+  try { window.applyAccent(localStorage.getItem('tsumiage-accent') || 'lime'); } catch (_) {}
+</script>
 <style>
   :root {
     /* テーマ：ダーク・スポーツ（黒×蛍光ライム） */
@@ -28,13 +48,14 @@
     --secondary: rgba(235,235,245,0.58);
     --tertiary: rgba(235,235,245,0.3);
     --sep: rgba(255,255,255,0.08);
+    --accent-rgb: 198,255,61;
     --accent: #C6FF3D;
-    --accent-soft: rgba(198,255,61,0.12);
+    --accent-soft: rgba(var(--accent-rgb),0.12);
     --on-accent: #0E0F12;
     --navy: #C6FF3D;
-    --navy-soft: rgba(198,255,61,0.12);
+    --navy-soft: rgba(var(--accent-rgb),0.12);
     --amber: #C6FF3D;
-    --amber-soft: rgba(198,255,61,0.12);
+    --amber-soft: rgba(var(--accent-rgb),0.12);
     --warn: #FFB020;
     --red: #FF4D4D;
     --green: #C6FF3D;
@@ -156,7 +177,7 @@
   .qr-ic { font-size: 22px; flex-shrink: 0; }
   .qr-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .qr-name { font-size: 15px; font-weight: 700; }
-  .qr-set { font-size: 12px; font-weight: 600; color: #35704a; }
+  .qr-set { font-size: 12px; font-weight: 600; color: var(--on-accent); opacity: .62; }
   .rec-footer { flex-shrink: 0; padding: 6px 14px 6px; background: rgba(14,15,18,0.94);
     backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 0.5px solid var(--sep); }
   .empty { text-align: center; color: var(--secondary); font-size: 14px; padding: 40px 20px; line-height: 1.8; }
@@ -303,7 +324,11 @@
   .gc-table td.gc-m small { font-size: 10px; color: var(--secondary); font-weight: 500; margin-left: 3px; }
   .gc-table .z { color: rgba(255,255,255,0.18); font-weight: 500; }
   .gc-table .gc-tot { color: var(--ink, #000); }
-  .gc-table tr.cur td { background: rgba(198,255,61,0.06); }
+  .accent-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .accent-pills button { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1.5px solid var(--sep); border-radius: 12px; padding: 10px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
+  .accent-pills button i { width: 18px; height: 18px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 10px var(--sw); flex-shrink: 0; }
+  .accent-pills button.on { border-color: var(--sw); }
+  .gc-table tr.cur td { background: rgba(var(--accent-rgb),0.06); }
   .gc-bar-h { width: 26%; }
   .gc-bar { padding-right: 14px !important; }
   .gc-bar span { display: block; height: 8px; border-radius: 4px; background: var(--navy); opacity: .55; }
@@ -598,15 +623,15 @@
   #restBar .rest-btn.skip { margin-left: 0; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.75); }
   #restFlash {
     position: fixed; inset: 0; z-index: 950;
-    background: radial-gradient(circle at 50% 45%, rgba(198,255,61,0.22) 0, rgba(198,255,61,0.06) 38%, transparent 62%), rgba(14,15,18,0.96);
+    background: radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb),0.22) 0, rgba(var(--accent-rgb),0.06) 38%, transparent 62%), rgba(14,15,18,0.96);
     display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center;
     opacity: 0; transition: opacity 0.3s;
   }
   #restFlash:not(.show):not(.closing) { pointer-events: none; } /* 出現前は反応しない */
   #restFlash.closing { pointer-events: auto; }  /* 消え際も下のボタンを守る */
   #restFlash.show { opacity: 1; }
-  #restFlash .rest-flash-msg { font-size: 30px; font-weight: 700; color: var(--accent); text-shadow: 0 0 24px rgba(198,255,61,0.35); }
-  #restFlash .rest-flash-go { font-family: var(--num); font-size: 64px; font-weight: 600; letter-spacing: .06em; line-height: 1; color: var(--accent); text-shadow: 0 0 32px rgba(198,255,61,0.45); }
+  #restFlash .rest-flash-msg { font-size: 30px; font-weight: 700; color: var(--accent); text-shadow: 0 0 24px rgba(var(--accent-rgb),0.35); }
+  #restFlash .rest-flash-go { font-family: var(--num); font-size: 64px; font-weight: 600; letter-spacing: .06em; line-height: 1; color: var(--accent); text-shadow: 0 0 32px rgba(var(--accent-rgb),0.45); }
   #restFlash .rest-flash-sub { font-size: 14px; font-weight: 600; color: var(--secondary); margin-top: 6px; }
 
   /* 設定の休憩ピル */
@@ -830,7 +855,7 @@
   const del = (store, id) => new Promise((res, rej) => { const r = tx(store,'readwrite').delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
 
   // ---------- version ----------
-  const APP_VERSION = '3.50.0';
+  const APP_VERSION = '3.51.0';
 
   // ---------- categories & presets ----------
   const CATEGORIES = ['胸','背中','肩','腕','脚','体幹','有酸素','その他'];
@@ -867,6 +892,7 @@
     notifyRest: true,  // 休憩おわりを通知する（端末に記憶）
     multiPick: false,  // 種目選びで複数まとめて追加するか（端末に記憶）
     showTap: false,    // タップできる場所に色を付ける（確認用）
+    accent: 'lime',    // アプリの色（端末に記憶）
     quickRep: true,    // 画面下の「直近のセットをもう1セット」ボタンを出すか（端末に記憶）
     mixAudio: false,   // 音楽と共存させるか（trueだと画面ロック中は鳴らない）
     collapsed: {},     // 折りたたみ中の種目ID { [exerciseId]: true }
@@ -2941,12 +2967,15 @@
         <button data-multi="1" class="${state.multiPick?'on':''}">まとめて追加</button>
       </div>
       <div class="set-note">「1個ずつ」はタップしたらすぐ追加されます。「まとめて」は複数選んでから確定ボタンで追加します。</div>
-      <div class="sect-label">直近のセットをもう1セット（画面下の緑のボタン）</div>
+      <div class="sect-label">アプリの色</div>
+      <div class="accent-pills" id="accentPills">${window.ACCENTS.map(a => `<button data-accent="${a.id}" class="${state.accent===a.id?'on':''}" style="--sw:${a.hex}"><i></i>${a.name}</button>`).join('')}</div>
+      <div class="set-note" style="margin-top:8px">ボタンや数字の強調に使う色です。記録には影響しません。</div>
+      <div class="sect-label">直近のセットをもう1セット（画面下のボタン）</div>
       <div class="rest-pills" id="qrPills">
         <button data-qr="1" class="${state.quickRep?'on':''}">表示する</button>
         <button data-qr="0" class="${state.quickRep?'':'on'}">表示しない</button>
       </div>
-      <div class="set-note">記録画面の下に出る、直近にやったセットと同じ内容で記録できる緑のボタンです。表示しなくても、各種目の 🔁 ボタンは使えます。</div>
+      <div class="set-note">記録画面の下に出る、直近にやったセットと同じ内容で記録できるボタンです。表示しなくても、各種目の 🔁 ボタンは使えます。</div>
       <div class="sect-label">タップできる場所に色を付ける</div>
       <div class="rest-pills" id="tapPills">
         <button data-showtap="0" class="${state.showTap?'':'on'}">オフ</button>
@@ -3092,6 +3121,13 @@
       tapEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', (x.dataset.showtap==='1')===state.showTap));
       document.body.classList.toggle('show-tap', state.showTap);
     });
+    const acEl = sheet.querySelector('#accentPills');
+    if (acEl) acEl.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-accent]'); if (!b) return;
+      state.accent = window.applyAccent(b.dataset.accent);
+      try { localStorage.setItem('tsumiage-accent', state.accent); } catch (_) {}
+      acEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.accent === state.accent));
+    });
     const qrEl = sheet.querySelector('#qrPills');
     if (qrEl) qrEl.addEventListener('click', (e) => {
       const b = e.target.closest('[data-qr]'); if (!b) return;
@@ -3140,7 +3176,7 @@
         '<div style="font-size:14px;line-height:1.6;color:#6e6e73">保存できていれば、バックアップのお知らせを消します。</div>' +
         '<div style="display:flex;justify-content:flex-end;gap:4px;margin-top:12px">' +
         '<button data-v="0" style="border:0;background:none;font:inherit;font-size:15px;padding:10px 12px;color:#9A9FA8">やめた</button>' +
-        '<button data-v="1" style="border:0;background:none;font:inherit;font-size:15px;font-weight:700;padding:10px 12px;color:#C6FF3D">保存できた</button></div></div>';
+        '<button data-v="1" style="border:0;background:none;font:inherit;font-size:15px;font-weight:700;padding:10px 12px;color:var(--accent)">保存できた</button></div></div>';
       bg.addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; bg.remove(); resolve(b.dataset.v === '1'); });
       document.body.appendChild(bg);
     });
@@ -3337,6 +3373,7 @@
     } catch (_) {}
     try { const snd = localStorage.getItem('tsumiage-sound'); if (snd && REST_SOUNDS.some(x=>x.id===snd)) state.restSound = snd; } catch (_) {}
     try { const mp = localStorage.getItem('tsumiage-multipick'); if (mp !== null) state.multiPick = (mp === '1'); } catch (_) {}
+    try { const ac = localStorage.getItem('tsumiage-accent'); if (ac && window.ACCENTS.some(x => x.id === ac)) state.accent = ac; } catch (_) {}
     try { const qr = localStorage.getItem('tsumiage-quickrep'); if (qr !== null) state.quickRep = (qr === '1'); } catch (_) {}
     try { const tp = localStorage.getItem('tsumiage-showtap'); if (tp !== null) state.showTap = (tp === '1'); } catch (_) {}
     try { const nr = localStorage.getItem('tsumiage-notify'); if (nr !== null) state.notifyRest = (nr === '1'); } catch (_) {}
